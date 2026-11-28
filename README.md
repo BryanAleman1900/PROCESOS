@@ -19,3 +19,6 @@ Usuarios demo (clave `Sigca2026!`): recepcion@horizonte.test, profesional@horizo
 
 Las entidades (Models/Entities.cs) y los datos semilla cubren las tres, así que se puede trabajar en paralelo.
 Si cambian el modelo, borren `sigca.db`. Trabajen en ramas `feature/hu-0X` y revisen con PR (Definition of Done del Avance 2).
+
+# PROCESOS
+SIGCA: Sistema Integrado de Gestión de Citas y Agenda, desarrollado para el Centro Integral Horizonte, una organización privada de atención ambulatoria.
