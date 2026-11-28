@@ -1,0 +1,11 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Iniciar sesión"; }
+<h2>Iniciar sesión</h2>
+<form asp-action="Login" method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="error" asp-validation-summary="All"></div>
+    <label>Correo <input asp-for="Email" autocomplete="username" /></label>
+    <label>Contraseña <input asp-for="Password" type="password" autocomplete="current-password" /></label>
+    <button class="primary" type="submit">Ingresar</button>
+</form>
+<p><small>Demo: recepcion@@ / profesional@@ / coordinacion@@horizonte.test — clave: Sigca2026!</small></p>
