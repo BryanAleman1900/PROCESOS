@@ -1,3 +1,233 @@
-@{ ViewData["Title"] = "Disponibilidad"; }
-<h2>Disponibilidad</h2>
-<div class="todo">Pendiente: HU-02 Profesionales y disponibilidad (responsable: Jimmy).</div>
+@model DisponibilidadIndexViewModel
+@{
+    ViewData["Title"] = "Profesionales y disponibilidad";
+    var dias = new[]
+    {
+        (DayOfWeek.Monday, "Lunes"),
+        (DayOfWeek.Tuesday, "Martes"),
+        (DayOfWeek.Wednesday, "Miércoles"),
+        (DayOfWeek.Thursday, "Jueves"),
+        (DayOfWeek.Friday, "Viernes"),
+        (DayOfWeek.Saturday, "Sábado"),
+        (DayOfWeek.Sunday, "Domingo")
+    };
+    var totalBloques = Model.Profesionales.Sum(profesional => profesional.Bloques.Count);
+}
+
+<header class="page-header">
+    <div>
+        <p class="eyebrow">Agenda clínica</p>
+        <h1>Profesionales y disponibilidad</h1>
+        <p class="page-description">Administre el equipo y consulte rápidamente los horarios semanales registrados.</p>
+    </div>
+</header>
+
+<div asp-validation-summary="All" class="error" role="alert"></div>
+
+<section class="summary-grid" aria-label="Resumen de disponibilidad">
+    <div class="summary-card">
+        <span class="summary-label">Profesionales registrados</span>
+        <strong class="summary-value">@Model.Profesionales.Count</strong>
+    </div>
+    <div class="summary-card">
+        <span class="summary-label">Horarios semanales</span>
+        <strong class="summary-value">@totalBloques</strong>
+    </div>
+    <div class="summary-card">
+        <span class="summary-label">Especialidades disponibles</span>
+        <strong class="summary-value">@Model.Especialidades.Count</strong>
+    </div>
+</section>
+
+<section class="form-grid" aria-label="Agregar registros">
+    <div class="form-card">
+        <p class="eyebrow">Equipo médico</p>
+        <h2>Agregar profesional</h2>
+        <p>Registre el nombre y la especialidad del profesional.</p>
+        <form asp-action="CrearProfesional" method="post">
+            <label for="nuevo-nombre">Nombre</label>
+            <input id="nuevo-nombre" name="Nombre" required maxlength="120" placeholder="Ej. Dra. Ana Rojas" />
+            <label for="nueva-especialidad">Especialidad</label>
+            <select id="nueva-especialidad" name="EspecialidadId" required>
+                <option value="">Seleccione una especialidad</option>
+                @foreach (var especialidad in Model.Especialidades)
+                {
+                    <option value="@especialidad.Id">@especialidad.Nombre</option>
+                }
+            </select>
+            <button class="primary" type="submit">Agregar profesional</button>
+        </form>
+    </div>
+
+    <div class="form-card">
+        <p class="eyebrow">Horario semanal</p>
+        <h2>Agregar disponibilidad</h2>
+        <p>Defina un día y un rango de horas para el profesional.</p>
+        @if (Model.Profesionales.Count == 0)
+        {
+            <div class="empty-state">Primero agregue un profesional para poder registrar horarios.</div>
+        }
+        else
+        {
+            <form asp-action="CrearBloque" method="post">
+                <label for="nuevo-bloque-profesional">Profesional</label>
+                <select id="nuevo-bloque-profesional" name="ProfesionalId" required>
+                    @foreach (var profesional in Model.Profesionales)
+                    {
+                        <option value="@profesional.Id">@profesional.Nombre</option>
+                    }
+                </select>
+                <label for="nuevo-bloque-dia">Día</label>
+                <select id="nuevo-bloque-dia" name="Dia" required>
+                    @foreach (var dia in dias)
+                    {
+                        <option value="@((int)dia.Item1)">@dia.Item2</option>
+                    }
+                </select>
+                <label for="nuevo-bloque-inicio">Hora de inicio</label>
+                <input id="nuevo-bloque-inicio" name="HoraInicio" type="time" required />
+                <label for="nuevo-bloque-fin">Hora de fin</label>
+                <input id="nuevo-bloque-fin" name="HoraFin" type="time" required />
+                <button class="primary" type="submit">Agregar horario</button>
+            </form>
+        }
+    </div>
+</section>
+
+<section aria-labelledby="profesionales-heading">
+    <div class="section-heading">
+        <h2 id="profesionales-heading">Profesionales registrados</h2>
+        <span class="section-count">@Model.Profesionales.Count en total</span>
+    </div>
+
+    @if (Model.Profesionales.Count == 0)
+    {
+        <div class="empty-state">
+            <strong>Aún no hay profesionales</strong>
+            <p>Use el formulario de arriba para agregar el primero.</p>
+        </div>
+    }
+    else
+    {
+        <div class="professional-list">
+            @foreach (var profesional in Model.Profesionales)
+            {
+                <article class="professional-card">
+                    <header class="professional-card-header">
+                        <div>
+                            <h3>@profesional.Nombre</h3>
+                            <div class="professional-meta">
+                                <span class="specialty-tag">@(profesional.Especialidad?.Nombre ?? "Sin especialidad")</span>
+                                <span class="count-tag">@profesional.Bloques.Count horarios</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    @if (profesional.Bloques.Count == 0)
+                    {
+                        <div class="empty-state">Sin horarios registrados. Agregue disponibilidad con el formulario superior.</div>
+                    }
+                    else
+                    {
+                        <ul class="schedule-list" aria-label="Disponibilidad semanal de @profesional.Nombre">
+                            @foreach (var dia in dias)
+                            {
+                                var bloquesDia = profesional.Bloques
+                                    .Where(bloque => bloque.Dia == dia.Item1)
+                                    .OrderBy(bloque => bloque.HoraInicio)
+                                    .ToList();
+                                if (bloquesDia.Count > 0)
+                                {
+                                    <li class="schedule-day-row">
+                                        <span class="schedule-day">@dia.Item2</span>
+                                        <div class="schedule-slots">
+                                            @foreach (var bloque in bloquesDia)
+                                            {
+                                                <div class="schedule-slot">
+                                                    <span class="schedule-time">
+                                                        @bloque.HoraInicio.ToString(@"hh\:mm") – @bloque.HoraFin.ToString(@"hh\:mm")
+                                                    </span>
+                                                    <details>
+                                                        <summary>Administrar</summary>
+                                                        <div class="edit-content">
+                                                            <form asp-action="EditarBloque" asp-route-id="@bloque.Id" method="post">
+                                                                <label for="bloque-@bloque.Id-profesional">Profesional</label>
+                                                                <select id="bloque-@bloque.Id-profesional" name="ProfesionalId" required>
+                                                                    @foreach (var opcion in Model.Profesionales)
+                                                                    {
+                                                                        if (opcion.Id == bloque.ProfesionalId)
+                                                                        {
+                                                                            <option value="@opcion.Id" selected>@opcion.Nombre</option>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <option value="@opcion.Id">@opcion.Nombre</option>
+                                                                        }
+                                                                    }
+                                                                </select>
+                                                                <label for="bloque-@bloque.Id-dia">Día</label>
+                                                                <select id="bloque-@bloque.Id-dia" name="Dia" required>
+                                                                    @foreach (var opcionDia in dias)
+                                                                    {
+                                                                        if (opcionDia.Item1 == bloque.Dia)
+                                                                        {
+                                                                            <option value="@((int)opcionDia.Item1)" selected>@opcionDia.Item2</option>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <option value="@((int)opcionDia.Item1)">@opcionDia.Item2</option>
+                                                                        }
+                                                                    }
+                                                                </select>
+                                                                <label for="bloque-@bloque.Id-inicio">Hora de inicio</label>
+                                                                <input id="bloque-@bloque.Id-inicio" name="HoraInicio" type="time" value="@(bloque.HoraInicio.ToString(@"hh\:mm"))" required />
+                                                                <label for="bloque-@bloque.Id-fin">Hora de fin</label>
+                                                                <input id="bloque-@bloque.Id-fin" name="HoraFin" type="time" value="@(bloque.HoraFin.ToString(@"hh\:mm"))" required />
+                                                                <button class="primary" type="submit">Guardar horario</button>
+                                                            </form>
+                                                            <form asp-action="EliminarBloque" asp-route-id="@bloque.Id" method="post">
+                                                                <button class="danger" type="submit">Eliminar horario</button>
+                                                            </form>
+                                                        </div>
+                                                    </details>
+                                                </div>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    }
+
+                    <details class="edit-panel">
+                        <summary>Editar o eliminar profesional</summary>
+                        <div class="edit-content">
+                            <form asp-action="EditarProfesional" asp-route-id="@profesional.Id" method="post">
+                                <label for="profesional-@profesional.Id-nombre">Nombre</label>
+                                <input id="profesional-@profesional.Id-nombre" name="Nombre" value="@profesional.Nombre" required maxlength="120" />
+                                <label for="profesional-@profesional.Id-especialidad">Especialidad</label>
+                                <select id="profesional-@profesional.Id-especialidad" name="EspecialidadId" required>
+                                    @foreach (var especialidad in Model.Especialidades)
+                                    {
+                                        if (especialidad.Id == profesional.EspecialidadId)
+                                        {
+                                            <option value="@especialidad.Id" selected>@especialidad.Nombre</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@especialidad.Id">@especialidad.Nombre</option>
+                                        }
+                                    }
+                                </select>
+                                <button class="primary" type="submit">Guardar cambios</button>
+                            </form>
+                            <form asp-action="EliminarProfesional" asp-route-id="@profesional.Id" method="post">
+                                <button class="danger" type="submit">Eliminar profesional</button>
+                            </form>
+                        </div>
+                    </details>
+                </article>
+            }
+        </div>
+    }
+</section>
