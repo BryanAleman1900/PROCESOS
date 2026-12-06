@@ -7,7 +7,6 @@ using Sigca.Models;
 
 namespace Sigca.Controllers;
 
-// HU-04 (Bryan): agendar citas dentro de la disponibilidad y evitar traslapes.
 [Authorize(Roles = Roles.Recepcion)]
 public class CitasController : Controller
 {

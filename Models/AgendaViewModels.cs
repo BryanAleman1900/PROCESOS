@@ -41,8 +41,12 @@ public class CitaFormModel
 public class CitasIndexViewModel
 {
     public CitaFormModel Formulario { get; set; } = new();
+
     public List<Paciente> Pacientes { get; set; } = new();
+
     public List<Profesional> Profesionales { get; set; } = new();
+
     public List<TimeSpan> HorasDisponibles { get; set; } = new();
+
     public List<Cita> Citas { get; set; } = new();
 }
